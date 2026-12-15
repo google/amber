@@ -55,9 +55,12 @@ jobs:
         env:
           BUILD_TYPE: ${{ matrix.config.build_type }}
         run: |
+          # Stop after first error
+          $PSNativeCommandUseErrorActionPreference = $true
+
           $vswhere = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer\vswhere.exe"
           $vsPath = & $vswhere -products * -latest -version "[17.0,18.0)" -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
-          if ($LASTEXITCODE -ne 0 -or -not $vsPath) {
+          if (-not $vsPath) {
             throw "Visual Studio 2022 with C++ x64 tools not found"
           }
           Import-Module (Join-Path $vsPath "Common7\Tools\Microsoft.VisualStudio.DevShell.dll")
@@ -67,11 +70,12 @@ jobs:
           cmake --version
           ninja --version
 
-          cmake -S . -B build -G Ninja "-DCMAKE_BUILD_TYPE=$env:BUILD_TYPE"  -DCMAKE_C_COMPILER=cl.exe -DCMAKE_CXX_COMPILER=cl.exe -DAMBER_USE_LOCAL_VULKAN=1
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          cmake -S . -B build -G Ninja `
+              "-DCMAKE_BUILD_TYPE=$env:BUILD_TYPE" `
+              -DCMAKE_C_COMPILER=cl `
+              -DCMAKE_CXX_COMPILER=cl `
+              -DAMBER_USE_LOCAL_VULKAN=1
 
           cmake --build build
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-          ctest --test-dir build -C $env:BUILD_TYPE --output-on-failure --timeout 300 -R amber_unittests
-          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          ctest --test-dir build --no-tests=error --output-on-failure --timeout 300 -R amber_unittests
