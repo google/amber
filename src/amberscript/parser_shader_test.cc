@@ -301,7 +301,7 @@ SHADER vertex my_shader HLSL VIRTUAL_FILE my_shader.hlsl
   auto shader = script->GetShader("my_shader");
   ASSERT_TRUE(shader != nullptr);
   auto source = shader->GetData();
-  ASSERT_EQ("My shader source\n", shader->GetData());
+  ASSERT_EQ("My shader source\n", source);
 }
 
 TEST_F(AmberScriptParserTest, VirtualFileDuplicatePath) {
